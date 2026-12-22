@@ -1,12 +1,16 @@
 import { useState, useEffect } from "react";
 import type { SubmitEvent } from "react";
 import { loadData, saveData } from "./storage/storage";
-import type { Deck } from "./types/cards";
+import type { Deck, Card } from "./types/cards";
+
+import { DeckView } from "./components/DeckView";
 
 function App() {
   const [data, setData] = useState(() => loadData());
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+
+  const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null);
 
   useEffect(() => {
     saveData(data);
@@ -41,6 +45,60 @@ function App() {
       decks: prevData.decks.filter((deck) => deck.id !== deckId),
       cards: prevData.cards.filter((card) => card.deckId !== deckId),
     }));
+
+    if (selectedDeckId === deckId) {
+      setSelectedDeckId(null);
+    }
+  }
+
+  function handleAddCard(
+    deckId: string,
+    card: { question: string; answer: string; tags: string[] },
+  ) {
+    const newCard: Card = {
+      id: crypto.randomUUID(),
+      deckId,
+      question: card.question,
+      answer: card.answer,
+      tags: card.tags,
+      box: 1,
+      nextReviewAt: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+    };
+
+    setData((prevData) => ({
+      ...prevData,
+      cards: [...prevData.cards, newCard],
+    }));
+  }
+
+  function handleDeleteCard(cardId: string) {
+    setData((prevData) => ({
+      ...prevData,
+      cards: prevData.cards.filter((card) => card.id !== cardId),
+    }));
+  }
+
+  const selectedDeck = data.decks.find((deck) => deck.id === selectedDeckId);
+
+  if (selectedDeck) {
+    const cardsInDeck = data.cards.filter(
+      (card) => card.deckId === selectedDeckId,
+    );
+
+    return (
+      <DeckView
+        deck={selectedDeck}
+        cards={cardsInDeck}
+        onBack={() => setSelectedDeckId(null)}
+        onAddCard={(card: {
+          question: string;
+          answer: string;
+          tags: string[];
+        }) => handleAddCard(selectedDeck.id, card)}
+        onDeleteCard={handleDeleteCard}
+      />
+    );
   }
 
   return (
@@ -71,6 +129,10 @@ function App() {
               {deck.description && <p>{deck.description}</p>}
               <button type="button" onClick={() => handleDeleteDeck(deck.id)}>
                 Удалить колоду
+              </button>
+
+              <button type="button" onClick={() => setSelectedDeckId(deck.id)}>
+                Открыть колоду
               </button>
             </li>
           ))}
