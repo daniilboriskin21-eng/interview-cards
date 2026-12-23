@@ -6,6 +6,7 @@ import type { Deck, Card } from "../types/cards";
 interface DeckViewProps {
   deck: Deck;
   cards: Card[];
+  dueCount: number;
   onBack: () => void;
   onAddCard: (card: {
     question: string;
@@ -17,15 +18,18 @@ interface DeckViewProps {
     cardId: string,
     updatedCard: { question: string; answer: string; tags: string[] },
   ) => void;
+  onStartStudy: () => void;
 }
 
 export function DeckView({
   deck,
   cards,
+  dueCount,
   onBack,
   onAddCard,
   onDeleteCard,
   onUpdateCard,
+  onStartStudy,
 }: DeckViewProps) {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
@@ -92,10 +96,12 @@ export function DeckView({
       <button type="button" onClick={onBack}>
         Назад
       </button>
-
       <div>{deck.title}</div>
       <div>{deck.description}</div>
-
+      <button type="button" onClick={onStartStudy} disabled={dueCount === 0}>
+        Тренировать
+      </button>{" "}
+      <p>Осталось на сегодня {dueCount}</p>
       <form onSubmit={handleAddCard}>
         <input
           type="text"
@@ -117,7 +123,6 @@ export function DeckView({
         />
         <button type="submit">Добавить карточку</button>
       </form>
-
       {cards.length === 0 ? (
         <p>Карточек пока нет</p>
       ) : (

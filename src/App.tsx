@@ -1,9 +1,13 @@
 import { useState, useEffect } from "react";
 import type { SubmitEvent } from "react";
 import { loadData, saveData } from "./storage/storage";
-import type { Deck, Card } from "./types/cards";
+import type { Deck, Card, ReviewRating } from "./types/cards";
 
 import { DeckView } from "./components/DeckView";
+
+import { isCardDue, reviewCard } from "./logic/spacedRepetition";
+
+import { StudyView } from "./components/StudyView";
 
 function App() {
   const [data, setData] = useState(() => loadData());
@@ -11,6 +15,8 @@ function App() {
   const [description, setDescription] = useState("");
 
   const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null);
+
+  const [isStudying, setIsStudying] = useState(false);
 
   useEffect(() => {
     saveData(data);
@@ -48,6 +54,7 @@ function App() {
 
     if (selectedDeckId === deckId) {
       setSelectedDeckId(null);
+      setIsStudying(false);
     }
   }
 
@@ -91,6 +98,15 @@ function App() {
     }));
   }
 
+  function handleReviewCard(cardId: string, rating: ReviewRating) {
+    setData((prevData) => ({
+      ...prevData,
+      cards: prevData.cards.map((card) =>
+        card.id === cardId ? reviewCard(card, rating) : card,
+      ),
+    }));
+  }
+
   const selectedDeck = data.decks.find((deck) => deck.id === selectedDeckId);
 
   if (selectedDeck) {
@@ -98,11 +114,28 @@ function App() {
       (card) => card.deckId === selectedDeckId,
     );
 
+    const dueCards = cardsInDeck.filter((card) => isCardDue(card));
+
+    if (isStudying) {
+      return (
+        <StudyView
+          deckTitle={selectedDeck.title}
+          cards={dueCards}
+          onReview={handleReviewCard}
+          onExit={() => setIsStudying(false)}
+        />
+      );
+    }
+
     return (
       <DeckView
         deck={selectedDeck}
         cards={cardsInDeck}
-        onBack={() => setSelectedDeckId(null)}
+        dueCount={dueCards.length}
+        onBack={() => {
+          setSelectedDeckId(null);
+          setIsStudying(false);
+        }}
         onAddCard={(card: {
           question: string;
           answer: string;
@@ -110,6 +143,7 @@ function App() {
         }) => handleAddCard(selectedDeck.id, card)}
         onDeleteCard={handleDeleteCard}
         onUpdateCard={handleUpdateCard}
+        onStartStudy={() => setIsStudying(true)}
       />
     );
   }
