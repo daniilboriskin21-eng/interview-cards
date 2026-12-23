@@ -79,6 +79,18 @@ function App() {
     }));
   }
 
+  function handleUpdateCard(
+    cardId: string,
+    updatedCard: { question?: string; answer?: string; tags?: string[] },
+  ) {
+    setData((prevData) => ({
+      ...prevData,
+      cards: prevData.cards.map((card) =>
+        card.id === cardId ? { ...card, ...updatedCard } : card,
+      ),
+    }));
+  }
+
   const selectedDeck = data.decks.find((deck) => deck.id === selectedDeckId);
 
   if (selectedDeck) {
@@ -97,6 +109,7 @@ function App() {
           tags: string[];
         }) => handleAddCard(selectedDeck.id, card)}
         onDeleteCard={handleDeleteCard}
+        onUpdateCard={handleUpdateCard}
       />
     );
   }

@@ -13,6 +13,10 @@ interface DeckViewProps {
     tags: string[];
   }) => void;
   onDeleteCard: (cardId: string) => void;
+  onUpdateCard: (
+    cardId: string,
+    updatedCard: { question: string; answer: string; tags: string[] },
+  ) => void;
 }
 
 export function DeckView({
@@ -21,10 +25,23 @@ export function DeckView({
   onBack,
   onAddCard,
   onDeleteCard,
+  onUpdateCard,
 }: DeckViewProps) {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [tags, setTags] = useState("");
+
+  const [editingCardId, setEditingCardId] = useState<string | null>(null);
+  const [editingQuestion, setEditingQuestion] = useState("");
+  const [editingAnswer, setEditingAnswer] = useState("");
+  const [editingTags, setEditingTags] = useState("");
+
+  function parseTags(tagsString: string): string[] {
+    return tagsString
+      .split(",")
+      .map((tag) => tag.trim())
+      .filter((tag) => tag);
+  }
 
   function handleAddCard(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -32,11 +49,7 @@ export function DeckView({
     const trimmedAnswer = answer.trim();
     if (!trimmedQuestion || !trimmedAnswer) return;
 
-    const trimmedTags = tags
-      .trim()
-      .split(",")
-      .map((tag) => tag.trim())
-      .filter((tag) => tag);
+    const trimmedTags = parseTags(tags);
 
     onAddCard({
       question: trimmedQuestion,
@@ -47,6 +60,31 @@ export function DeckView({
     setQuestion("");
     setAnswer("");
     setTags("");
+  }
+
+  function handleEditCard(card: Card) {
+    setEditingCardId(card.id);
+    setEditingQuestion(card.question);
+    setEditingAnswer(card.answer);
+    setEditingTags(card.tags.join(", "));
+  }
+
+  function handleSaveEdit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (editingCardId === null) return;
+    const trimmedQuestion = editingQuestion.trim();
+    const trimmedAnswer = editingAnswer.trim();
+    if (!trimmedQuestion || !trimmedAnswer) return;
+
+    const trimmeredTags = parseTags(editingTags);
+
+    onUpdateCard(editingCardId, {
+      question: trimmedQuestion,
+      answer: trimmedAnswer,
+      tags: trimmeredTags,
+    });
+    setEditingCardId(null);
   }
 
   return (
@@ -86,13 +124,45 @@ export function DeckView({
         <ul>
           {cards.map((card) => (
             <li key={card.id}>
-              <strong>{card.question}</strong>
-              <p>{card.answer}</p>
-              {card.tags.length > 0 && <p>Теги: {card.tags.join(", ")}</p>}
-              <p>Коробка: {card.box}</p>
-              <button type="button" onClick={() => onDeleteCard(card.id)}>
-                Удалить карточку
-              </button>
+              {editingCardId === card.id ? (
+                <form onSubmit={handleSaveEdit}>
+                  <input
+                    type="text"
+                    placeholder="Вопрос"
+                    value={editingQuestion}
+                    onChange={(e) => setEditingQuestion(e.target.value)}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Ответ"
+                    value={editingAnswer}
+                    onChange={(e) => setEditingAnswer(e.target.value)}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Теги (через запятую)"
+                    value={editingTags}
+                    onChange={(e) => setEditingTags(e.target.value)}
+                  />
+                  <button type="submit">Сохранить</button>
+                  <button type="button" onClick={() => setEditingCardId(null)}>
+                    Отмена
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <strong>{card.question}</strong>
+                  <p>{card.answer}</p>
+                  {card.tags.length > 0 && <p>Теги: {card.tags.join(", ")}</p>}
+                  <p>Коробка: {card.box}</p>
+                  <button type="button" onClick={() => onDeleteCard(card.id)}>
+                    Удалить карточку
+                  </button>
+                  <button type="button" onClick={() => handleEditCard(card)}>
+                    Редактировать карточку
+                  </button>
+                </>
+              )}
             </li>
           ))}
         </ul>
