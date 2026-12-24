@@ -3,6 +3,8 @@ import type { SubmitEvent } from "react";
 
 import type { Deck, Card } from "../types/cards";
 
+import { useDebounce } from "../hooks/useDebounce";
+
 interface DeckViewProps {
   deck: Deck;
   cards: Card[];
@@ -39,6 +41,9 @@ export function DeckView({
   const [editingQuestion, setEditingQuestion] = useState("");
   const [editingAnswer, setEditingAnswer] = useState("");
   const [editingTags, setEditingTags] = useState("");
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedTag, setSelectedTag] = useState("");
 
   function parseTags(tagsString: string): string[] {
     return tagsString
@@ -91,6 +96,24 @@ export function DeckView({
     setEditingCardId(null);
   }
 
+  const normalizedQuery = useDebounce(searchQuery, 300).trim().toLowerCase();
+
+  const uniqueTags = Array.from(
+    new Set(cards.flatMap((card) => card.tags)),
+  ).sort();
+
+  const effectiveTag = uniqueTags.includes(selectedTag) ? selectedTag : "";
+
+  const filteredCards = cards.filter((card) => {
+    const matchesQuery =
+      normalizedQuery === "" ||
+      card.question.toLowerCase().includes(normalizedQuery) ||
+      card.answer.toLowerCase().includes(normalizedQuery);
+    const matchesTags = effectiveTag === "" || card.tags.includes(effectiveTag);
+
+    return matchesQuery && matchesTags;
+  });
+
   return (
     <div>
       <button type="button" onClick={onBack}>
@@ -123,11 +146,45 @@ export function DeckView({
         />
         <button type="submit">Добавить карточку</button>
       </form>
+      <div>
+        <input
+          type="search"
+          placeholder="Текст вопроса или ответа"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+        />
+        {uniqueTags.length > 0 && (
+          <select
+            value={effectiveTag}
+            onChange={(e) => setSelectedTag(e.target.value)}
+          >
+            <option value="">Все теги</option>
+            {uniqueTags.map((tag) => (
+              <option key={tag} value={tag}>
+                {tag}
+              </option>
+            ))}
+          </select>
+        )}
+        {(searchQuery || effectiveTag) && (
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery("");
+              setSelectedTag("");
+            }}
+          >
+            Сбросить фильтры
+          </button>
+        )}
+      </div>
       {cards.length === 0 ? (
         <p>Карточек пока нет</p>
+      ) : filteredCards.length === 0 ? (
+        <p>По вашему фильтру ничего не найдено</p>
       ) : (
         <ul>
-          {cards.map((card) => (
+          {filteredCards.map((card) => (
             <li key={card.id}>
               {editingCardId === card.id ? (
                 <form onSubmit={handleSaveEdit}>
