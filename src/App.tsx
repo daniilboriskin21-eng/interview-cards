@@ -9,6 +9,8 @@ import { isCardDue, reviewCard } from "./logic/spacedRepetition";
 
 import { StudyView } from "./components/StudyView";
 
+import { getDeckStats } from "./logic/stats";
+
 function App() {
   const [data, setData] = useState(() => loadData());
   const [title, setTitle] = useState("");
@@ -148,6 +150,8 @@ function App() {
     );
   }
 
+  const decksStat = getDeckStats(data.cards);
+
   return (
     <div>
       <form onSubmit={handleAddDeck}>
@@ -169,21 +173,41 @@ function App() {
       {data.decks.length === 0 ? (
         <p>Колод пока нет</p>
       ) : (
-        <ul>
-          {data.decks.map((deck) => (
-            <li key={deck.id}>
-              <h2>{deck.title}</h2>
-              {deck.description && <p>{deck.description}</p>}
-              <button type="button" onClick={() => handleDeleteDeck(deck.id)}>
-                Удалить колоду
-              </button>
+        <div>
+          <p>Всего карточек: {decksStat.total}</p>
+          <p>Карточек к повторению: {decksStat.due}</p>
+          <p>Выучено карточек: {decksStat.mastered}</p>
+          <ul>
+            {data.decks.map((deck) => {
+              const deckStat = getDeckStats(
+                data.cards.filter((card) => card.deckId === deck.id),
+              );
+              return (
+                <li key={deck.id}>
+                  <h2>{deck.title}</h2>
+                  {deck.description && <p>{deck.description}</p>}
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteDeck(deck.id)}
+                  >
+                    Удалить колоду
+                  </button>
 
-              <button type="button" onClick={() => setSelectedDeckId(deck.id)}>
-                Открыть колоду
-              </button>
-            </li>
-          ))}
-        </ul>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDeckId(deck.id)}
+                  >
+                    Открыть колоду
+                  </button>
+
+                  <p>Всего карточек: {deckStat.total}</p>
+                  <p>Карточек к повторению: {deckStat.due}</p>
+                  <p>Выучено карточек: {deckStat.mastered}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
     </div>
   );
