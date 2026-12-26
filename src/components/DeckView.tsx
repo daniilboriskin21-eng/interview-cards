@@ -1,9 +1,8 @@
 import { useState } from "react";
 import type { SubmitEvent } from "react";
-
 import type { Deck, Card } from "../types/cards";
-
 import { useDebounce } from "../hooks/useDebounce";
+import styles from "./DeckView.module.css";
 
 interface DeckViewProps {
   deck: Deck;
@@ -46,10 +45,14 @@ export function DeckView({
   const [selectedTag, setSelectedTag] = useState("");
 
   function parseTags(tagsString: string): string[] {
-    return tagsString
-      .split(",")
-      .map((tag) => tag.trim())
-      .filter((tag) => tag);
+    return Array.from(
+      new Set(
+        tagsString
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter((tag) => tag),
+      ),
+    );
   }
 
   function handleAddCard(event: SubmitEvent<HTMLFormElement>) {
@@ -86,12 +89,12 @@ export function DeckView({
     const trimmedAnswer = editingAnswer.trim();
     if (!trimmedQuestion || !trimmedAnswer) return;
 
-    const trimmeredTags = parseTags(editingTags);
+    const trimmedTags = parseTags(editingTags);
 
     onUpdateCard(editingCardId, {
       question: trimmedQuestion,
       answer: trimmedAnswer,
-      tags: trimmeredTags,
+      tags: trimmedTags,
     });
     setEditingCardId(null);
   }
@@ -115,39 +118,55 @@ export function DeckView({
   });
 
   return (
-    <div>
-      <button type="button" onClick={onBack}>
-        Назад
-      </button>
-      <div>{deck.title}</div>
-      <div>{deck.description}</div>
-      <button type="button" onClick={onStartStudy} disabled={dueCount === 0}>
-        Тренировать
-      </button>{" "}
-      <p>Осталось на сегодня {dueCount}</p>
-      <form onSubmit={handleAddCard}>
+    <div className={styles.page}>
+      <div className={styles.topBar}>
+        <button type="button" onClick={onBack}>
+          Назад
+        </button>
+        <div className={styles.studyGroup}>
+          <p className={styles.dueHint}>Осталось на сегодня {dueCount}</p>
+          <button
+            className={styles.primaryBtn}
+            type="button"
+            onClick={onStartStudy}
+            disabled={dueCount === 0}
+          >
+            Тренировать
+          </button>
+        </div>
+      </div>
+      <div className={styles.deckHeader}>
+        <h2 className={styles.deckTitle}>{deck.title}</h2>
+        {deck.description && (
+          <p className={styles.deckDescription}>{deck.description}</p>
+        )}
+      </div>
+
+      <form className={styles.form} onSubmit={handleAddCard}>
         <input
           type="text"
           placeholder="Вопрос"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
         />
-        <input
-          type="text"
+        <textarea
           placeholder="Ответ"
           value={answer}
           onChange={(e) => setAnswer(e.target.value)}
         />
-        <input
-          type="text"
-          placeholder="Теги (через запятую)"
-          value={tags}
-          onChange={(e) => setTags(e.target.value)}
-        />
-        <button type="submit">Добавить карточку</button>
+        <div className={styles.formRow}>
+          <input
+            type="text"
+            placeholder="Теги (через запятую)"
+            value={tags}
+            onChange={(e) => setTags(e.target.value)}
+          />
+          <button type="submit">Добавить карточку</button>
+        </div>
       </form>
-      <div>
+      <div className={styles.filters}>
         <input
+          className={styles.searchInput}
           type="search"
           placeholder="Текст вопроса или ответа"
           value={searchQuery}
@@ -179,23 +198,22 @@ export function DeckView({
         )}
       </div>
       {cards.length === 0 ? (
-        <p>Карточек пока нет</p>
+        <p className={styles.emptyState}>Карточек пока нет</p>
       ) : filteredCards.length === 0 ? (
-        <p>По вашему фильтру ничего не найдено</p>
+        <p className={styles.emptyState}>По вашему фильтру ничего не найдено</p>
       ) : (
-        <ul>
+        <ul className={styles.cardList}>
           {filteredCards.map((card) => (
-            <li key={card.id}>
+            <li className={styles.cardItem} key={card.id}>
               {editingCardId === card.id ? (
-                <form onSubmit={handleSaveEdit}>
+                <form className={styles.editForm} onSubmit={handleSaveEdit}>
                   <input
                     type="text"
                     placeholder="Вопрос"
                     value={editingQuestion}
                     onChange={(e) => setEditingQuestion(e.target.value)}
                   />
-                  <input
-                    type="text"
+                  <textarea
                     placeholder="Ответ"
                     value={editingAnswer}
                     onChange={(e) => setEditingAnswer(e.target.value)}
@@ -206,23 +224,44 @@ export function DeckView({
                     value={editingTags}
                     onChange={(e) => setEditingTags(e.target.value)}
                   />
-                  <button type="submit">Сохранить</button>
-                  <button type="button" onClick={() => setEditingCardId(null)}>
-                    Отмена
-                  </button>
+                  <div className={styles.cardActions}>
+                    <button className={styles.primaryBtn} type="submit">
+                      Сохранить
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingCardId(null)}
+                    >
+                      Отмена
+                    </button>
+                  </div>
                 </form>
               ) : (
                 <>
-                  <strong>{card.question}</strong>
-                  <p>{card.answer}</p>
-                  {card.tags.length > 0 && <p>Теги: {card.tags.join(", ")}</p>}
-                  <p>Коробка: {card.box}</p>
-                  <button type="button" onClick={() => onDeleteCard(card.id)}>
-                    Удалить карточку
-                  </button>
-                  <button type="button" onClick={() => handleEditCard(card)}>
-                    Редактировать карточку
-                  </button>
+                  <strong className={styles.cardQuestion}>
+                    {card.question}
+                  </strong>
+                  <p className={styles.cardAnswer}>{card.answer}</p>
+                  <div className={styles.cardMeta}>
+                    {card.tags.map((tag) => (
+                      <span className={styles.tag} key={tag}>
+                        {tag}
+                      </span>
+                    ))}
+                    <p className={styles.boxBadge}>Коробка: {card.box}</p>
+                  </div>
+                  <div className={styles.cardActions}>
+                    <button type="button" onClick={() => handleEditCard(card)}>
+                      Редактировать карточку
+                    </button>
+                    <button
+                      className={styles.dangerBtn}
+                      type="button"
+                      onClick={() => onDeleteCard(card.id)}
+                    >
+                      Удалить карточку
+                    </button>
+                  </div>
                 </>
               )}
             </li>
