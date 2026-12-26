@@ -8,6 +8,8 @@ import { StudyView } from "./components/StudyView";
 import { getDeckStats } from "./logic/stats";
 import { exportDeckToJson, parseImportedDeck } from "./storage/deckTransfer";
 
+import styles from "./App.module.css";
+
 function App() {
   const [data, setData] = useState(() => loadData());
   const [title, setTitle] = useState("");
@@ -193,8 +195,26 @@ function App() {
   const decksStat = getDeckStats(data.cards);
 
   return (
-    <div>
-      <form onSubmit={handleAddDeck}>
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <div>
+          <h1 className={styles.title}>Флеш-карточки</h1>
+          <p className={styles.subtitle}>
+            Интервальное повторение для подготовки к собеседованиям
+          </p>
+        </div>
+        <label className={styles.importBtn}>
+          Импорт колоды (JSON)
+          <input
+            className={styles.hiddenInput}
+            type="file"
+            accept=".json,application/json"
+            onChange={handleImportDeck}
+          />
+        </label>
+      </header>
+      {importError && <p className={styles.error}>{importError}</p>}
+      <form className={styles.form} onSubmit={handleAddDeck}>
         <input
           type="text"
           placeholder="Название колоды"
@@ -207,65 +227,85 @@ function App() {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
-        <button type="submit">Добавить колоду</button>
+        <button className={styles.primaryBtn} type="submit">
+          Добавить колоду
+        </button>
       </form>
 
-      <label>
-        Импорт колоды (JSON)
-        <input
-          type="file"
-          accept=".json,application/json"
-          onChange={handleImportDeck}
-        />
-      </label>
-      {importError && <p>{importError}</p>}
-
       {data.decks.length === 0 ? (
-        <p>Колод пока нет</p>
+        <p className={styles.emptyState}>Колод пока нет</p>
       ) : (
-        <div>
-          <p>Всего карточек: {decksStat.total}</p>
-          <p>Карточек к повторению: {decksStat.due}</p>
-          <p>Выучено карточек: {decksStat.mastered}</p>
-          <ul>
+        <>
+          <div className={styles.summary}>
+            <div className={styles.statCard}>
+              <span className={styles.statValue}>{decksStat.total}</span>
+              <span className={styles.statLabel}>Всего карточек</span>
+            </div>
+            <div className={styles.statCard}>
+              <span className={`${styles.statValue} ${styles.statDue}`}>
+                {decksStat.due}
+              </span>
+              <span className={styles.statLabel}>К повторению</span>
+            </div>
+            <div className={styles.statCard}>
+              <span className={`${styles.statValue} ${styles.statMastered}`}>
+                {decksStat.mastered}
+              </span>
+              <span className={styles.statLabel}>Выучено</span>
+            </div>
+          </div>
+          <ul className={styles.deckGrid}>
             {data.decks.map((deck) => {
               const deckCards = data.cards.filter(
                 (card) => card.deckId === deck.id,
               );
               const deckStat = getDeckStats(deckCards);
               return (
-                <li key={deck.id}>
-                  <h2>{deck.title}</h2>
-                  {deck.description && <p>{deck.description}</p>}
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteDeck(deck.id)}
-                  >
-                    Удалить колоду
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedDeckId(deck.id)}
-                  >
-                    Открыть колоду
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => exportDeckToJson(deck, deckCards)}
-                  >
-                    Экспорт JSON
-                  </button>
-
-                  <p>Всего карточек: {deckStat.total}</p>
-                  <p>Карточек к повторению: {deckStat.due}</p>
-                  <p>Выучено карточек: {deckStat.mastered}</p>
+                <li className={styles.deckCard} key={deck.id}>
+                  <h2 className={styles.deckTitle}>{deck.title}</h2>
+                  {deck.description && (
+                    <p className={styles.deckDescription}>{deck.description}</p>
+                  )}
+                  <div className={styles.deckMeta}>
+                    <span className={styles.badge}>
+                      Всего карточек: {deckStat.total}
+                    </span>
+                    <span
+                      className={`${styles.badge}${deckStat.due > 0 ? ` ${styles.badgeDue}` : ""}`}
+                    >
+                      Карточек к повторению: {deckStat.due}
+                    </span>
+                    <span className={styles.badge}>
+                      Выучено карточек: {deckStat.mastered}
+                    </span>
+                  </div>
+                  <div className={styles.actions}>
+                    <button
+                      className={styles.primaryBtn}
+                      type="button"
+                      onClick={() => setSelectedDeckId(deck.id)}
+                    >
+                      Открыть колоду
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => exportDeckToJson(deck, deckCards)}
+                    >
+                      Экспорт JSON
+                    </button>
+                    <button
+                      className={styles.dangerBtn}
+                      type="button"
+                      onClick={() => handleDeleteDeck(deck.id)}
+                    >
+                      Удалить колоду
+                    </button>
+                  </div>
                 </li>
               );
             })}
           </ul>
-        </div>
+        </>
       )}
     </div>
   );
