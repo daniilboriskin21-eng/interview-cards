@@ -77,7 +77,14 @@ export function parseImportedDeck(rawJson: string): ExportedDeck | null {
         )
       )
         return null;
-      else tags = item.tags;
+      else
+        tags = Array.from(
+          new Set(
+            item.tags
+              .map((tag: string) => tag.trim())
+              .filter((tag: string) => tag),
+          ),
+        );
 
       cards.push({
         question,
