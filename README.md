@@ -1,75 +1,104 @@
-# React + TypeScript + Vite
+# Флеш-карточки для подготовки к собеседованиям
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Небольшое учебное приложение с интервальным повторением по упрощённой системе Лейтнера (JavaScript, React, TypeScript и любые другие темы). Работает полностью в браузере без бэкенда — все данные хранятся в `localStorage`.
 
-Currently, two official plugins are available:
+## Возможности
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Колоды:** создание, просмотр, удаление (вместе с привязанными карточками) и статистика прогресса — всего, к повторению и выучено (коробки 4–5).
+- **Карточки:** создание, редактирование без сброса прогресса, удаление и уникальные теги.
+- **Режим тренировки (система Лейтнера):**
+  - 5 коробок с интервалами повторения: `1 → 1 день`, `2 → 3 дня`, `3 → 7 дней`, `4 → 14 дней`, `5 → 30 дней`;
+  - оценки «Не помню» (сброс в коробку 1), «Сложно» (та же коробка), «Легко» (коробка +1, максимум 5).
+- **Поиск и фильтрация:** поиск по вопросу и ответу без учёта регистра с debounce (`300 мс`), фильтр по тегу и кнопка сброса фильтров.
+- **Сохранение и перенос данных:** автосохранение в `localStorage` с защитой от битого JSON, экспорт и импорт колод в `.json` с проверкой структуры файла.
+- **Интерфейс:** адаптивные стили на CSS Modules и автоматическая поддержка светлой и тёмной темы (`prefers-color-scheme`).
 
-## React Compiler
+## Горячие клавиши
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Экран | Клавиша | Действие |
+| --- | --- | --- |
+| Тренировка | `Space` | Показать ответ |
+| Тренировка | `1` / `2` / `3` | Оценить: «Не помню» / «Сложно» / «Легко» |
+| Тренировка | `Esc` | Вернуться в колоду |
+| Просмотр колоды | `Esc` | Отменить редактирование карточки или вернуться к списку колод |
 
-## Expanding the ESLint configuration
+## Стек
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- **React 19** + **TypeScript 6** (`strict` включён по умолчанию)
+- **Vite 8**
+- **CSS Modules** и CSS-переменные
+- **Vitest** + **React Testing Library** + **jsdom** + **@testing-library/user-event**
+- **ESLint**
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Запуск и команды
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+```powershell
+# Установка зависимостей
+npm install
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+# Запуск dev-сервера
+npm run dev
 
+# Проверка типов
+npx tsc -p tsconfig.app.json --noEmit
+
+# Линтер
+npm run lint
+
+# Тесты (watch / один прогон)
+npm test
+npm run test:run
+
+# Продакшн-сборка (включает tsc -b)
+npm run build
+
+# Предпросмотр сборки
+npm run preview
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## Формат JSON для импорта колоды
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Поля `description` и `tags` необязательные — при импорте каждой колоде и карточке автоматически назначаются новые `id`, коробка `1` и дата следующего повторения «сейчас».
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```json
+{
+  "title": "JavaScript",
+  "description": "Базовые вопросы к собеседованию",
+  "cards": [
+    {
+      "question": "Что такое замыкание?",
+      "answer": "Функция вместе с её лексическим окружением.",
+      "tags": ["js", "closures"]
+    }
+  ]
+}
+```
 
+## Структура `src/`
+
+```text
+src/
+├── components/
+│   ├── DeckView.tsx            # Просмотр колоды, CRUD карточек, поиск и фильтр
+│   ├── DeckView.module.css
+│   ├── DeckView.test.tsx       # Компонентные тесты (фильтр, debounce, Escape)
+│   ├── StudyView.tsx           # Режим тренировки и горячие клавиши
+│   └── StudyView.module.css
+├── hooks/
+│   └── useDebounce.ts          # Дженерик-хук отложенного значения
+├── logic/
+│   ├── spacedRepetition.ts     # Чистая логика интервалов Лейтнера
+│   ├── spacedRepetition.test.ts# Unit-тесты алгоритма повторения
+│   └── stats.ts                # Подсчёт статистики колоды
+├── storage/
+│   ├── storage.ts              # Безопасное чтение/запись localStorage
+│   └── deckTransfer.ts         # Экспорт и валидируемый импорт JSON
+├── test/
+│   └── setup.ts                # Подключение jest-dom и cleanup для Vitest
+├── types/
+│   └── cards.ts                # Типы Deck, Card, ReviewRating, LeitnerBox
+├── App.tsx                     # Главный экран колод и состояние приложения
+├── App.module.css
+├── index.css                   # Глобальная палитра и базовые стили
+└── main.tsx
 ```
