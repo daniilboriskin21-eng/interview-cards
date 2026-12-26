@@ -1,15 +1,12 @@
 import { useState, useEffect } from "react";
-import type { SubmitEvent } from "react";
+import type { SubmitEvent, ChangeEvent } from "react";
 import { loadData, saveData } from "./storage/storage";
 import type { Deck, Card, ReviewRating } from "./types/cards";
-
 import { DeckView } from "./components/DeckView";
-
 import { isCardDue, reviewCard } from "./logic/spacedRepetition";
-
 import { StudyView } from "./components/StudyView";
-
 import { getDeckStats } from "./logic/stats";
+import { exportDeckToJson, parseImportedDeck } from "./storage/deckTransfer";
 
 function App() {
   const [data, setData] = useState(() => loadData());
@@ -19,6 +16,7 @@ function App() {
   const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null);
 
   const [isStudying, setIsStudying] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
 
   useEffect(() => {
     saveData(data);
@@ -109,6 +107,48 @@ function App() {
     }));
   }
 
+  async function handleImportDeck(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.target;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    const text = await file.text();
+    input.value = "";
+    const exportedDeck = parseImportedDeck(text);
+    if (!exportedDeck) {
+      setImportError("Произошла ошибка импорта колоды из файла");
+      return;
+    }
+    setImportError(null);
+
+    const now = new Date().toISOString();
+    const newDeckId = crypto.randomUUID();
+
+    const newDeck: Deck = {
+      id: newDeckId,
+      title: exportedDeck.title,
+      description: exportedDeck.description,
+      createdAt: now,
+    };
+
+    const newCards: Card[] = exportedDeck.cards.map((card) => ({
+      id: crypto.randomUUID(),
+      deckId: newDeckId,
+      question: card.question,
+      answer: card.answer,
+      tags: card.tags,
+      box: 1,
+      nextReviewAt: now,
+      createdAt: now,
+    }));
+
+    setData((prev) => ({
+      ...prev,
+      decks: [...prev.decks, newDeck],
+      cards: [...prev.cards, ...newCards],
+    }));
+  }
+
   const selectedDeck = data.decks.find((deck) => deck.id === selectedDeckId);
 
   if (selectedDeck) {
@@ -170,6 +210,16 @@ function App() {
         <button type="submit">Добавить колоду</button>
       </form>
 
+      <label>
+        Импорт колоды (JSON)
+        <input
+          type="file"
+          accept=".json,application/json"
+          onChange={handleImportDeck}
+        />
+      </label>
+      {importError && <p>{importError}</p>}
+
       {data.decks.length === 0 ? (
         <p>Колод пока нет</p>
       ) : (
@@ -179,9 +229,10 @@ function App() {
           <p>Выучено карточек: {decksStat.mastered}</p>
           <ul>
             {data.decks.map((deck) => {
-              const deckStat = getDeckStats(
-                data.cards.filter((card) => card.deckId === deck.id),
+              const deckCards = data.cards.filter(
+                (card) => card.deckId === deck.id,
               );
+              const deckStat = getDeckStats(deckCards);
               return (
                 <li key={deck.id}>
                   <h2>{deck.title}</h2>
@@ -198,6 +249,13 @@ function App() {
                     onClick={() => setSelectedDeckId(deck.id)}
                   >
                     Открыть колоду
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => exportDeckToJson(deck, deckCards)}
+                  >
+                    Экспорт JSON
                   </button>
 
                   <p>Всего карточек: {deckStat.total}</p>
