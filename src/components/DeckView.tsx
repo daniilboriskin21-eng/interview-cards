@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { SubmitEvent } from "react";
 import type { Deck, Card } from "../types/cards";
 import { useDebounce } from "../hooks/useDebounce";
@@ -116,6 +116,27 @@ export function DeckView({
 
     return matchesQuery && matchesTags;
   });
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.repeat) return;
+
+      if (event.key !== "Escape") {
+        return;
+      }
+
+      if (editingCardId !== null) {
+        setEditingCardId(null);
+        return;
+      }
+
+      onBack();
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [editingCardId, onBack]);
 
   return (
     <div className={styles.page}>

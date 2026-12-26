@@ -37,18 +37,24 @@ const cards: Card[] = [
 const dueCards = cards.filter((card) => isCardDue(card));
 
 function renderDeckView() {
+  const onBack = vi.fn();
+
   render(
     <DeckView
       deck={deck}
       cards={cards}
       dueCount={dueCards.length}
-      onBack={vi.fn()}
+      onBack={onBack}
       onAddCard={vi.fn()}
       onDeleteCard={vi.fn()}
       onStartStudy={vi.fn()}
       onUpdateCard={vi.fn()}
     />,
   );
+
+  return {
+    onBack,
+  };
 }
 
 describe("DeckView", () => {
@@ -83,5 +89,34 @@ describe("DeckView", () => {
       expect(screen.queryByText("q1")).not.toBeInTheDocument();
       expect(screen.getByText("q2")).toBeInTheDocument();
     });
+  });
+
+  it("нажатие Escape в просмотре карточки", async () => {
+    const user = userEvent.setup();
+    const { onBack } = renderDeckView();
+
+    await user.keyboard("{Escape}");
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("нажатие Escape в режиме редактирования карточки", async () => {
+    const user = userEvent.setup();
+    const { onBack } = renderDeckView();
+    const editingButton = screen.getAllByRole("button", {
+      name: "Редактировать карточку",
+    })[0];
+
+    await user.click(editingButton);
+
+    expect(
+      screen.getByRole("button", { name: "Сохранить" }),
+    ).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+
+    expect(onBack).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("button", { name: "Сохранить" }),
+    ).not.toBeInTheDocument();
   });
 });
