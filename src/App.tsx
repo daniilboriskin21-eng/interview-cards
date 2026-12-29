@@ -17,7 +17,7 @@ function App() {
 
   const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null);
 
-  const [isStudying, setIsStudying] = useState(false);
+  const [studyQueue, setStudyQueue] = useState<string[] | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -56,7 +56,7 @@ function App() {
 
     if (selectedDeckId === deckId) {
       setSelectedDeckId(null);
-      setIsStudying(false);
+      setStudyQueue(null);
     }
   }
 
@@ -107,6 +107,13 @@ function App() {
         card.id === cardId ? reviewCard(card, rating) : card,
       ),
     }));
+
+    setStudyQueue((prevData) => {
+      if (prevData === null) return null;
+      const rest = prevData.filter((id) => id !== cardId);
+      if (rating === "again") return [...rest, cardId];
+      return rest;
+    });
   }
 
   async function handleImportDeck(event: ChangeEvent<HTMLInputElement>) {
@@ -160,13 +167,16 @@ function App() {
 
     const dueCards = cardsInDeck.filter((card) => isCardDue(card));
 
-    if (isStudying) {
+    if (studyQueue !== null) {
+      const sessionCards = studyQueue
+        .map((id) => cardsInDeck.find((card) => card.id === id))
+        .filter((card): card is Card => card !== undefined);
       return (
         <StudyView
           deckTitle={selectedDeck.title}
-          cards={dueCards}
+          cards={sessionCards}
           onReview={handleReviewCard}
-          onExit={() => setIsStudying(false)}
+          onExit={() => setStudyQueue(null)}
         />
       );
     }
@@ -178,7 +188,7 @@ function App() {
         dueCount={dueCards.length}
         onBack={() => {
           setSelectedDeckId(null);
-          setIsStudying(false);
+          setStudyQueue(null);
         }}
         onAddCard={(card: {
           question: string;
@@ -187,7 +197,7 @@ function App() {
         }) => handleAddCard(selectedDeck.id, card)}
         onDeleteCard={handleDeleteCard}
         onUpdateCard={handleUpdateCard}
-        onStartStudy={() => setIsStudying(true)}
+        onStartStudy={() => setStudyQueue(dueCards.map((card) => card.id))}
       />
     );
   }
