@@ -20,6 +20,13 @@ function App() {
   const [studyQueue, setStudyQueue] = useState<string[] | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
 
+  const [editingDeckId, setEditingDeckId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState("");
+  const [editingDescription, setEditingDescription] = useState("");
+  const [confirmDeleteDeckId, setConfirmDeleteDeckId] = useState<string | null>(
+    null,
+  );
+
   useEffect(() => {
     saveData(data);
   }, [data]);
@@ -57,6 +64,14 @@ function App() {
     if (selectedDeckId === deckId) {
       setSelectedDeckId(null);
       setStudyQueue(null);
+    }
+
+    if (editingDeckId === deckId) {
+      setEditingDeckId(null);
+    }
+
+    if (confirmDeleteDeckId === deckId) {
+      setConfirmDeleteDeckId(null);
     }
   }
 
@@ -156,6 +171,30 @@ function App() {
       decks: [...prev.decks, newDeck],
       cards: [...prev.cards, ...newCards],
     }));
+  }
+
+  function handleStartEditDeck(deck: Deck) {
+    setEditingDeckId(deck.id);
+    setEditingTitle(deck.title);
+    setEditingDescription(deck.description);
+    setConfirmDeleteDeckId(null);
+  }
+
+  function handleSaveDeckEdit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmedTitle = editingTitle.trim();
+    const trimmedDescription = editingDescription.trim();
+    if (editingDeckId !== null && trimmedTitle) {
+      setData((prev) => ({
+        ...prev,
+        decks: prev.decks.map((deck) =>
+          deck.id === editingDeckId
+            ? { ...deck, title: trimmedTitle, description: trimmedDescription }
+            : deck,
+        ),
+      }));
+      setEditingDeckId(null);
+    }
   }
 
   const selectedDeck = data.decks.find((deck) => deck.id === selectedDeckId);
@@ -272,45 +311,112 @@ function App() {
               const deckStat = getDeckStats(deckCards);
               return (
                 <li className={styles.deckCard} key={deck.id}>
-                  <h2 className={styles.deckTitle}>{deck.title}</h2>
-                  {deck.description && (
-                    <p className={styles.deckDescription}>{deck.description}</p>
+                  {editingDeckId === deck.id ? (
+                    <form
+                      className={styles.editDeckForm}
+                      onSubmit={handleSaveDeckEdit}
+                    >
+                      <input
+                        type="text"
+                        placeholder="Название колоды"
+                        value={editingTitle}
+                        onChange={(e) => setEditingTitle(e.target.value)}
+                      />
+                      <input
+                        type="text"
+                        placeholder="Описание колоды"
+                        value={editingDescription}
+                        onChange={(e) => setEditingDescription(e.target.value)}
+                      />
+                      <div className={styles.editDeckActions}>
+                        <button className={styles.primaryBtn} type="submit">
+                          Сохранить
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingDeckId(null)}
+                        >
+                          Отмена
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      <h2 className={styles.deckTitle}>{deck.title}</h2>
+                      {deck.description && (
+                        <p className={styles.deckDescription}>
+                          {deck.description}
+                        </p>
+                      )}
+                      <div className={styles.deckMeta}>
+                        <span className={styles.badge}>
+                          Всего карточек: {deckStat.total}
+                        </span>
+                        <span
+                          className={`${styles.badge}${deckStat.due > 0 ? ` ${styles.badgeDue}` : ""}`}
+                        >
+                          Карточек к повторению: {deckStat.due}
+                        </span>
+                        <span className={styles.badge}>
+                          Выучено карточек: {deckStat.mastered}
+                        </span>
+                      </div>
+                      <div className={styles.actions}>
+                        <button
+                          className={styles.primaryBtn}
+                          type="button"
+                          onClick={() => setSelectedDeckId(deck.id)}
+                        >
+                          Открыть колоду
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => exportDeckToJson(deck, deckCards)}
+                        >
+                          Экспорт JSON
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleStartEditDeck(deck)}
+                        >
+                          Редактировать
+                        </button>
+                      </div>
+                      {confirmDeleteDeckId !== deck.id ? (
+                        <button
+                          className={styles.dangerBtn}
+                          type="button"
+                          onClick={() => {
+                            setConfirmDeleteDeckId(deck.id);
+                            setEditingDeckId(null);
+                          }}
+                        >
+                          Удалить
+                        </button>
+                      ) : (
+                        <div className={styles.confirmBox}>
+                          <p
+                            className={styles.confirmText}
+                          >{`Удалить колоду и ${deckCards.length} карточек?`}</p>
+                          <div className={styles.confirmActions}>
+                            <button
+                              className={styles.confirmDeleteBtn}
+                              type="button"
+                              onClick={() => handleDeleteDeck(deck.id)}
+                            >
+                              Да, удалить
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteDeckId(null)}
+                            >
+                              Отмена
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
-                  <div className={styles.deckMeta}>
-                    <span className={styles.badge}>
-                      Всего карточек: {deckStat.total}
-                    </span>
-                    <span
-                      className={`${styles.badge}${deckStat.due > 0 ? ` ${styles.badgeDue}` : ""}`}
-                    >
-                      Карточек к повторению: {deckStat.due}
-                    </span>
-                    <span className={styles.badge}>
-                      Выучено карточек: {deckStat.mastered}
-                    </span>
-                  </div>
-                  <div className={styles.actions}>
-                    <button
-                      className={styles.primaryBtn}
-                      type="button"
-                      onClick={() => setSelectedDeckId(deck.id)}
-                    >
-                      Открыть колоду
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => exportDeckToJson(deck, deckCards)}
-                    >
-                      Экспорт JSON
-                    </button>
-                    <button
-                      className={styles.dangerBtn}
-                      type="button"
-                      onClick={() => handleDeleteDeck(deck.id)}
-                    >
-                      Удалить колоду
-                    </button>
-                  </div>
                 </li>
               );
             })}
