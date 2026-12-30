@@ -194,3 +194,51 @@
   border: 1px dashed var(--border);
   border-radius: var(--radius);
 }
+
+/* 5. Редактирование и подтверждение удаления колоды */
+.editDeckForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.editDeckActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.confirmBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+}
+
+.confirmText {
+  font-size: 13px;
+  color: var(--danger);
+  font-weight: 500;
+}
+
+.confirmActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.confirmDeleteBtn {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+  font-weight: 500;
+}
+
+.confirmDeleteBtn:hover:not(:disabled) {
+  opacity: 0.9;
+  background: var(--danger);
+  border-color: var(--danger);
+}
